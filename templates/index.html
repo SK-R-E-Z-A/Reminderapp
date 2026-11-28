@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reminders</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <h1>Reminders</h1>
+  <div class="stats" id="stats"></div>
+  <div class="topbar-actions">
+    <input id="search" type="search" placeholder="Search…  ( / )" autocomplete="off">
+    <button id="theme-toggle" class="icon" title="Toggle dark mode">◐</button>
+    <button id="add" class="btn primary">+ New</button>
+  </div>
+</header>
+
+<nav class="filters">
+  <div class="tab-group" id="status-tabs">
+    <button data-status="all" class="active">All</button>
+    <button data-status="open">Open</button>
+    <button data-status="completed">Completed</button>
+  </div>
+  <select id="category"><option value="">All categories</option></select>
+  <select id="due">
+    <option value="">Any due</option>
+    <option value="overdue">Overdue</option>
+    <option value="today">Due today</option>
+    <option value="upcoming">Upcoming</option>
+  </select>
+  <select id="sort">
+    <option value="due">Sort: due date</option>
+    <option value="priority">Sort: priority</option>
+    <option value="created">Sort: newest</option>
+  </select>
+  <button id="clear-completed" class="btn ghost">Clear completed</button>
+</nav>
+
+<main>
+  <ul id="list" class="list"></ul>
+  <div id="empty" class="empty" hidden>
+    <div class="empty-icon">✓</div>
+    <p id="empty-text"></p>
+  </div>
+</main>
+
+<dialog id="editor">
+  <form id="editor-form" method="dialog">
+    <h2 id="editor-title">New reminder</h2>
+    <label>Title
+      <input id="f-title" required maxlength="120">
+    </label>
+    <label>Notes
+      <textarea id="f-notes" rows="2"></textarea>
+    </label>
+    <div class="row">
+      <label>Category
+        <input id="f-category" list="category-options"><datalist id="category-options"></datalist>
+      </label>
+      <label>Priority
+        <select id="f-priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Due
+        <input id="f-due" type="datetime-local">
+      </label>
+      <label>Remind at
+        <input id="f-remind" type="datetime-local">
+      </label>
+    </div>
+    <div class="row actions">
+      <button type="button" id="editor-cancel" class="btn ghost">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts"></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

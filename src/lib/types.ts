@@ -2,6 +2,7 @@
 export type {
   Reminder,
   ReminderFrequency,
+  ReminderPriority,
   ReminderCategory,
   ReminderStats,
   SnoozeOption,
@@ -11,4 +12,5 @@ export {
   DEFAULT_CATEGORIES,
   SNOOZE_OPTIONS,
   FREQUENCY_OPTIONS,
+  PRIORITY_OPTIONS,
 } from './store';

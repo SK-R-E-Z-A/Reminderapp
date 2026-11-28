@@ -19,9 +19,9 @@ import { ThemedView } from '@/components/themed-view';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useReminders } from '@/hooks/useReminders';
 import { useTheme } from '@/hooks/use-theme';
-import { ReminderFrequency, FREQUENCY_OPTIONS, SNOOZE_OPTIONS } from '@/lib/types';
+import { ReminderFrequency, ReminderPriority, PRIORITY_OPTIONS, FREQUENCY_OPTIONS, SNOOZE_OPTIONS, Reminder } from '@/lib/types';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
-import { filterReminders, searchReminders, getNextReminder } from '@/lib/helpers';
+import { filterReminders, searchReminders, getNextReminder, snoozeTime, priorityColor } from '@/lib/helpers';
 import { SearchBar } from '@/components/SearchBar';
 import { FilterTabs, type FilterType } from '@/components/FilterTabs';
 import { EmptyState } from '@/components/EmptyState';
@@ -35,21 +35,72 @@ export default function ReminderScreen() {
 }
 
 function ReminderApp() {
-  const { reminders, addReminder, toggleReminder, deleteReminder, loading } = useReminders();
+  const { reminders, addReminder, toggleReminder, updateReminder, deleteReminder, loading } = useReminders();
   const { colors, mode, toggleTheme } = useTheme();
 
   const [message, setMessage] = useState('');
   const [time, setTime] = useState('');
   const [frequency, setFrequency] = useState<ReminderFrequency>('once');
+  const [priority, setPriority] = useState<ReminderPriority>('normal');
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [pickerHour, setPickerHour] = useState(9);
   const [pickerMinute, setPickerMinute] = useState(0);
   const [showFrequencyPicker, setShowFrequencyPicker] = useState(false);
+  const [showPriorityPicker, setShowPriorityPicker] = useState(false);
   const [showSnoozePicker, setShowSnoozePicker] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<FilterType>('all');
+
+  // Notification permission onboarding
+  const [notifGranted, setNotifGranted] = useState(false);
+  const [notifDismissed, setNotifDismissed] = useState(false);
+  useEffect(() => {
+    (async () => {
+      try {
+        const p = await Notifications.getPermissionsAsync();
+        setNotifGranted(p.status === 'granted');
+      } catch {
+        setNotifGranted(true); // platform without notification support (e.g. web) — hide banner
+      }
+    })();
+  }, []);
+  const handleRequestNotifPermission = useCallback(async () => {
+    try {
+      const p = await Notifications.requestPermissionsAsync();
+      setNotifGranted(p.status === 'granted');
+    } catch {
+      setNotifGranted(false);
+    }
+  }, []);
+
+  // Edit existing reminder
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editMessage, setEditMessage] = useState('');
+  const handleEditOpen = useCallback((item: Reminder) => {
+    setEditing(item.id);
+    setEditMessage(item.message);
+    setTime(item.time || '');
+    setFrequency(item.frequency ?? 'once');
+    setPriority(item.priority ?? 'normal');
+  }, []);
+  const handleEditSave = useCallback(async () => {
+    if (!editing) return;
+    if (!editMessage.trim() || !time) {
+      Alert.alert('Required', 'Message and time are required');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await updateReminder(editing, { message: editMessage.trim(), time, frequency, priority });
+      setEditing(null);
+    } catch (e) {
+      Alert.alert('Error', 'Failed to update reminder');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [editing, editMessage, time, frequency, priority, updateReminder]);
 
   // Animation values
   const headerOpacity = useRef(new Animated.Value(0)).current;
@@ -88,7 +139,7 @@ function ReminderApp() {
 
   // Modal animations
   useEffect(() => {
-    if (showTimePicker || showFrequencyPicker || showSnoozePicker) {
+    if (showTimePicker || showFrequencyPicker || showPriorityPicker || showSnoozePicker) {
       overlayOpacity.setValue(0);
       modalScale.setValue(0.9);
       Animated.parallel([
@@ -96,7 +147,7 @@ function ReminderApp() {
         Animated.spring(modalScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 6 }),
       ]).start();
     }
-  }, [showTimePicker, showFrequencyPicker, showSnoozePicker, overlayOpacity, modalScale]);
+  }, [showTimePicker, showFrequencyPicker, showPriorityPicker, showSnoozePicker, overlayOpacity, modalScale]);
 
   const completedCount = reminders.filter(r => r.isCompleted).length;
   const progress = reminders.length > 0 ? completedCount / reminders.length : 0;
@@ -158,10 +209,11 @@ function ReminderApp() {
 
     setIsSaving(true);
     try {
-      await addReminder(message.trim(), time, frequency);
+      await addReminder(message.trim(), time, frequency, priority);
       setMessage('');
       setTime('');
       setFrequency('once');
+      setPriority('normal');
 
       successScale.setValue(0);
       successOpacity.setValue(1);
@@ -175,18 +227,15 @@ function ReminderApp() {
     } finally {
       setIsSaving(false);
     }
-  }, [message, time, frequency, addReminder, successScale, successOpacity]);
+  }, [message, time, frequency, priority, addReminder, successScale, successOpacity]);
 
   const handleSnooze = useCallback(async (reminderId: string, minutes: number) => {
     const reminder = reminders.find(r => r.id === reminderId);
     if (!reminder) return;
-    const snoozeTime = new Date(Date.now() + minutes * 60 * 1000);
-    const h = String(snoozeTime.getHours()).padStart(2, '0');
-    const m = String(snoozeTime.getMinutes()).padStart(2, '0');
-    await deleteReminder(reminderId);
-    await addReminder(reminder.message, `${h}:${m}`, 'once');
+    // Re-time in place so the reminder keeps its frequency and priority
+    await updateReminder(reminderId, snoozeTime(reminder, minutes));
     setShowSnoozePicker(null);
-  }, [reminders, deleteReminder, addReminder]);
+  }, [reminders, updateReminder]);
 
   const modalTransform = { transform: [{ scale: modalScale }] };
 
@@ -272,6 +321,18 @@ function ReminderApp() {
                 {frequency === 'once' ? 'Once' : frequency}
               </ThemedText>
             </AnimatedPressable>
+            <AnimatedPressable
+              style={{
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+                paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10,
+                borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background,
+              }}
+              onPress={() => setShowPriorityPicker(true)}
+            >
+              <ThemedText type="smallBold" style={{ color: colors.tint, fontSize: 16 }}>
+                {priority === 'normal' ? 'Normal' : priority}
+              </ThemedText>
+            </AnimatedPressable>
           </View>
 
           <AnimatedPressable
@@ -286,6 +347,36 @@ function ReminderApp() {
             </ThemedText>
           </AnimatedPressable>
         </Animated.View>
+
+        {/* Notification permission banner */}
+        {!notifDismissed && !notifGranted && (
+          <Animated.View style={{ marginBottom: 16, padding: 12, borderRadius: 10, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ThemedText type="small" style={{ color: colors.text, flex: 1 }}>
+              Enable notifications for timely reminders
+            </ThemedText>
+            <AnimatedPressable onPress={handleRequestNotifPermission} style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.tint }}>
+              <ThemedText type="small" style={{ color: colors.background }}>Allow</ThemedText>
+            </AnimatedPressable>
+            <AnimatedPressable onPress={() => setNotifDismissed(true)} style={{ paddingVertical: 4, paddingHorizontal: 8 }}>
+              <ThemedText type="small" style={{ color: colors.textTertiary }}>✕</ThemedText>
+            </AnimatedPressable>
+          </Animated.View>
+        )}
+
+        {/* Next up card */}
+        {nextReminder && !nextReminder.isCompleted && (
+          <Animated.View style={{ marginBottom: 16, padding: 16, borderRadius: 16, backgroundColor: priorityColor(nextReminder.priority), opacity: cardOpacity }}>
+            <ThemedText type="smallBold" style={{ color: '#FFF', marginBottom: 4 }}>
+              Next up
+            </ThemedText>
+            <ThemedText style={{ color: '#FFF', fontSize: 17, fontWeight: '500' }}>
+              {nextReminder.message}
+            </ThemedText>
+            <ThemedText type="small" style={{ color: 'rgba(255,255,255,0.9)' }}>
+              {nextReminder.time}
+            </ThemedText>
+          </Animated.View>
+        )}
 
         {/* Animated Progress Bar */}
         {reminders.length > 0 && (
@@ -337,6 +428,7 @@ function ReminderApp() {
                 onToggle={() => toggleReminder(item.id)}
                 onDelete={() => deleteReminder(item.id)}
                 onSnooze={() => setShowSnoozePicker(item.id)}
+                onEdit={() => handleEditOpen(item)}
               />
             ))}
           </View>
@@ -442,6 +534,62 @@ function ReminderApp() {
         </Modal>
       )}
 
+      {showPriorityPicker && (
+        <Modal transparent visible={showPriorityPicker} onRequestClose={() => setShowPriorityPicker(false)} animationType="fade">
+          <Pressable style={[styles.modalOverlay, { opacity: overlayOpacity }]} onPress={() => setShowPriorityPicker(false)}>
+            <Animated.View style={[styles.modalContent, { backgroundColor: colors.surfaceElevated }, modalTransform]}>
+              <ThemedText type="subtitle" style={{ color: colors.text, marginBottom: 16 }}>Priority</ThemedText>
+              {PRIORITY_OPTIONS.map((option) => (
+                <AnimatedPressable
+                  key={option.value}
+                  style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: 10, backgroundColor: priority === option.value ? colors.tintMuted : colors.background, marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                  onPress={() => { setPriority(option.value); setShowPriorityPicker(false); }}
+                >
+                  <View style={[styles.badge, { backgroundColor: option.color }]} />
+                  <ThemedText type="default" style={{ color: colors.text }}>{option.label}</ThemedText>
+                  {priority === option.value && <ThemedText type="smallBold" style={{ color: colors.tint }}>✓</ThemedText>}
+                </AnimatedPressable>
+              ))}
+              <AnimatedPressable style={[styles.modalButton, { backgroundColor: colors.surface }]} onPress={() => setShowPriorityPicker(false)}>
+                <ThemedText type="smallBold" style={{ color: colors.textSecondary, textAlign: 'center' }}>Cancel</ThemedText>
+              </AnimatedPressable>
+            </Animated.View>
+          </Pressable>
+        </Modal>
+      )}
+
+      {editing && (
+        <Modal transparent visible={!!editing} onRequestClose={() => setEditing(null)} animationType="fade">
+          <Pressable style={styles.modalOverlay} onPress={() => setEditing(null)}>
+            <Animated.View style={[styles.modalContent, { backgroundColor: colors.surfaceElevated }]}>
+              <ThemedText type="subtitle" style={{ color: colors.text, marginBottom: 16 }}>Edit Reminder</ThemedText>
+              <TextInput
+                style={{ fontSize: 17, paddingVertical: 12, color: colors.text, borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 12 }}
+                placeholder="Reminder message"
+                value={editMessage}
+                onChangeText={setEditMessage}
+                placeholderTextColor={colors.textTertiary}
+                autoCapitalize="sentences"
+              />
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+                <AnimatedPressable style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center' }} onPress={handleTimePress}>
+                  <ThemedText type="smallBold" style={{ color: colors.tint, fontSize: 16 }}>{time || 'Set Time'}</ThemedText>
+                </AnimatedPressable>
+                <AnimatedPressable style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center' }} onPress={() => setShowFrequencyPicker(true)}>
+                  <ThemedText type="smallBold" style={{ color: colors.tint, fontSize: 16 }}>{frequency === 'once' ? 'Once' : frequency}</ThemedText>
+                </AnimatedPressable>
+                <AnimatedPressable style={{ flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center' }} onPress={() => setShowPriorityPicker(true)}>
+                  <ThemedText type="smallBold" style={{ color: colors.tint, fontSize: 16 }}>{priority === 'normal' ? 'Normal' : priority}</ThemedText>
+                </AnimatedPressable>
+              </View>
+              <AnimatedPressable style={[styles.modalButton, { backgroundColor: colors.tint }]} onPress={handleEditSave}>
+                <ThemedText type="smallBold" style={{ color: colors.background, textAlign: 'center' }}>{isSaving ? 'Saving…' : 'Save Changes'}</ThemedText>
+              </AnimatedPressable>
+            </Animated.View>
+          </Pressable>
+        </Modal>
+      )}
+
       {showSnoozePicker && (
         <Modal transparent visible={!!showSnoozePicker} onRequestClose={() => setShowSnoozePicker(null)} animationType="fade">
           <Pressable style={[styles.modalOverlay, { opacity: overlayOpacity }]} onPress={() => setShowSnoozePicker(null)}>
@@ -470,13 +618,14 @@ function ReminderApp() {
 /**
  * Reminder item with staggered slide-in entrance and press feedback animations
  */
-function ReminderItem({ item, index, colors, onToggle, onDelete, onSnooze }: {
-  item: { id: string; message: string; time: string; isCompleted: boolean };
+function ReminderItem({ item, index, colors, onToggle, onDelete, onSnooze, onEdit }: {
+  item: Reminder;
   index: number;
   colors: { [key: string]: string };
   onToggle: () => void;
   onDelete: () => void;
   onSnooze: () => void;
+  onEdit: () => void;
 }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const translateX = useRef(new Animated.Value(40)).current;
@@ -505,20 +654,34 @@ function ReminderItem({ item, index, colors, onToggle, onDelete, onSnooze }: {
         onPress={onToggle}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <ThemedText style={[
-              { fontSize: 17, lineHeight: 22, color: colors.text },
-              item.isCompleted && { textDecorationLine: 'line-through' as const, color: colors.textTertiary },
-            ]}>
-              {item.message}
-            </ThemedText>
-            {item.time && <ThemedText type="small" style={{ color: colors.textTertiary, marginTop: 4 }}>{item.time}</ThemedText>}
+          <View style={{ flex: 1, flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+            {/* Priority dot */}
+            <View style={[styles.badge, { marginTop: 8, backgroundColor: priorityColor(item.priority) }]} />
+            <View style={{ flex: 1 }}>
+              <ThemedText style={[
+                { fontSize: 17, lineHeight: 22, color: colors.text },
+                item.isCompleted && { textDecorationLine: 'line-through' as const, color: colors.textTertiary },
+              ]}>
+                {item.message}
+              </ThemedText>
+              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                {item.time && <ThemedText type="small" style={{ color: colors.textTertiary, marginTop: 4 }}>{item.time}</ThemedText>}
+                {item.frequency && item.frequency !== 'once' && (
+                  <ThemedText type="small" style={{ color: colors.textTertiary }}>{item.frequency}</ThemedText>
+                )}
+              </View>
+            </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {!item.isCompleted && (
-              <AnimatedPressable style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.surface }} onPress={onSnooze}>
-                <ThemedText type="small" style={{ color: colors.tint }}>Snooze</ThemedText>
-              </AnimatedPressable>
+              <>
+                <AnimatedPressable style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.surface }} onPress={onSnooze}>
+                  <ThemedText type="small" style={{ color: colors.tint }}>Snooze</ThemedText>
+                </AnimatedPressable>
+                <AnimatedPressable style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.surface }} onPress={onEdit}>
+                  <ThemedText type="small" style={{ color: colors.tint }}>Edit</ThemedText>
+                </AnimatedPressable>
+              </>
             )}
             <AnimatedPressable style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.surface }} onPress={onToggle}>
               <ThemedText type="small" style={{ color: item.isCompleted ? colors.success : colors.tint }}>
@@ -551,6 +714,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     marginTop: 12,
+  },
+  badge: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
 });
 

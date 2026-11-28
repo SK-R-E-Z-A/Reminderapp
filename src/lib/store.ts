@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type ReminderFrequency = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+export type ReminderPriority = 'low' | 'normal' | 'high';
 
 export interface Reminder {
   id: string;
@@ -8,6 +9,7 @@ export interface Reminder {
   time: string;
   isCompleted: boolean;
   frequency?: ReminderFrequency;
+  priority?: ReminderPriority;
   notificationId?: string;
 }
 
@@ -46,6 +48,12 @@ export const SNOOZE_OPTIONS: SnoozeOption[] = [
   { label: '1 hour', minutes: 60 },
   { label: '3 hours', minutes: 180 },
   { label: 'Tomorrow', minutes: 1440 },
+];
+
+export const PRIORITY_OPTIONS: { value: ReminderPriority; label: string; color: string }[] = [
+  { value: 'low', label: 'Low', color: '#8E8E93' },
+  { value: 'normal', label: 'Normal', color: '#007AFF' },
+  { value: 'high', label: 'High', color: '#FF3B30' },
 ];
 
 export const FREQUENCY_OPTIONS: { value: ReminderFrequency; label: string; description: string }[] = [

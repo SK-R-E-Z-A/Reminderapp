@@ -1,0 +1,67 @@
+[
+  {
+    "id": "bf4d9ea2043f49d8a30799dca74077fd",
+    "title": "Pay electricity bill",
+    "notes": "Bank app \u2014 auto-pay is off",
+    "category": "Bills",
+    "priority": "high",
+    "due": "2026-11-29T18:00:00+06:00",
+    "remindAt": "2026-11-29T08:30:00+06:00",
+    "completed": false,
+    "completedAt": null,
+    "createdAt": "2026-11-29T04:45:39+06:00",
+    "updatedAt": "2026-11-29T04:45:39+06:00"
+  },
+  {
+    "id": "204b330b2d7241458bb8318c94c0fe06",
+    "title": "Gym session",
+    "notes": "Leg day, don't skip again",
+    "category": "Health",
+    "priority": "low",
+    "due": "2026-11-28T19:00:00+06:00",
+    "remindAt": "2026-11-28T18:00:00+06:00",
+    "completed": false,
+    "completedAt": null,
+    "createdAt": "2026-11-29T04:45:39+06:00",
+    "updatedAt": "2026-11-29T04:45:39+06:00"
+  },
+  {
+    "id": "7f7b097381c8425b871e7d2c2ddf1306",
+    "title": "Water the plants",
+    "notes": "",
+    "category": "Home",
+    "priority": "medium",
+    "due": null,
+    "remindAt": null,
+    "completed": true,
+    "completedAt": "2026-11-29T04:45:39+06:00",
+    "createdAt": "2026-11-29T04:45:39+06:00",
+    "updatedAt": "2026-11-29T04:45:39+06:00"
+  },
+  {
+    "id": "98830ef19f3642db912e5cc7bcb7df5b",
+    "title": "Send report to Sam",
+    "notes": "Attach the Q3 numbers",
+    "category": "Work",
+    "priority": "medium",
+    "due": "2026-11-30T12:00:00+06:00",
+    "remindAt": "2026-11-30T09:00:00+06:00",
+    "completed": false,
+    "completedAt": null,
+    "createdAt": "2026-11-29T04:45:39+06:00",
+    "updatedAt": "2026-11-29T04:45:39+06:00"
+  },
+  {
+    "id": "db70169c715446089203544e28b084bc",
+    "title": "Call grandma",
+    "notes": "",
+    "category": "Personal",
+    "priority": "low",
+    "due": null,
+    "remindAt": "2026-12-01T10:00:00+06:00",
+    "completed": false,
+    "completedAt": null,
+    "createdAt": "2026-11-29T04:45:39+06:00",
+    "updatedAt": "2026-11-29T04:45:39+06:00"
+  }
+]
