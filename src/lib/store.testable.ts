@@ -1,12 +1,6 @@
-export interface Reminder {
-  id: string;
-  message: string;
-  time: string;
-  isCompleted: boolean;
-  notificationId?: string;
-}
+import { Reminder } from './store';
 
-const STORAGE_KEY = '@reminderapp:reminders';
+export type { Reminder } from './store';
 
 let mockStore: Reminder[] = [];
 
