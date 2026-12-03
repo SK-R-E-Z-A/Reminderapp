@@ -32,6 +32,5 @@
     "ios": "expo start --ios",
     "web": "expo start --web"
   },
-  "allowScripts": true,
-  "private": true
+  "private": false
 }

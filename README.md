@@ -1,121 +1,77 @@
 # ReminderApp
 
-Two reminder apps in one project:
-- **Flask web**: vanilla JS, no framework
-- **React Native (Expo 57)**: TypeScript + React Native + expo-notifications
+A minimalist, cross-platform reminder application built with Expo and React Native.
 
----
+## Features
 
-## Flask Web Version
+- **Quick Reminders**: Easily add reminders with a simple message and time.
+- **Categorization**: Organize tasks with categories like Personal, Work, Health, Shopping, and more.
+- **Priority Levels**: Set Low, Normal, or High priority for your tasks.
+- **Notifications**: Local push notifications to keep you on track.
+- **Persistent Storage**: Your reminders are saved locally using AsyncStorage.
+- **Search & Filter**: Quickly find tasks or filter by completion status, today's tasks, or overdue ones.
+- **Snooze Support**: Postpone reminders directly from the app.
+- **Dark Mode Support**: Minimalist UI that looks great in any theme.
 
-A local reminder / notes / task tracker with no auth, no framework on the client.
+## Tech Stack
 
-### Run
+- **Framework**: [Expo](https://expo.dev/) (v57)
+- **Library**: [React Native](https://reactnative.dev/) (v0.86)
+- **Language**: [TypeScript](https://www.typescriptlang.org/)
+- **State Management**: Custom React Hooks
+- **Persistence**: `@react-native-async-storage/async-storage`
+- **Testing**: [Jest](https://jestjs.io/) & [React Testing Library](https://testing-library.com/docs/react-native-testing-library/intro/)
 
-Requires Python 3 with Flask (`py -3 -m pip install flask`).
+## Getting Started
 
-```bat
-py -3 app.py
-```
+### Prerequisites
 
-Open http://127.0.0.1:5000 (use `--port 5057` to run elsewhere).
+- [Node.js](https://nodejs.org/) (v18 or newer recommended)
+- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
+- [Expo Go](https://expo.dev/client) app on your mobile device (for testing on physical hardware)
 
-Data lives in `data/reminders.json`, next to the app. It is created and seeded with 5 sample reminders on first run, and written on every mutation (atomic replace). A corrupt file is backed up as `reminders.json.corrupt-<timestamp>` and the store re-seeds.
+### Installation
 
-### Features
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yourusername/ReminderApp.git
+   cd ReminderApp
+   ```
 
-- Add / edit / delete / complete reminders: title, notes, category, priority (low/medium/high), due date+time, remind-at time
-- Filters: status (all/open/completed), category, free-text search, due (overdue / today / upcoming)
-- Sort by due date, priority, or newest
-- Due badges: overdue red, today amber, upcoming neutral
-- Dark mode toggle (persisted in the browser)
-- Browser Notification API: a 30-second timer fires a notification when `remindAt` passes for open items; falls back to an in-page toast if permission is denied
-- Stats bar: total / open / done / overdue
-- Keyboard shortcut: `/` focuses the search box
-- "Clear completed" bulk action
-- Empty-state view when nothing matches
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-### API reference
+3. Start the development server:
+   ```bash
+   npm start
+   ```
 
-| Method | Path | Notes |
-|---|---|---|
-| `GET` | `/api/reminders` | Filters: `?status=open\|completed\|all` (default all), `?category=X` (case-insensitive), `?q=text` (searches title+notes), `?due=overdue\|today\|upcoming` |
-| `POST` | `/api/reminders` | Body: `{title (required), notes, category, priority, due, remindAt}`. ISO datetimes or `null`. Returns the created record (201) |
-| `PATCH` | `/api/reminders/<id>` | Partial update of any field. `completed: true` stamps `completedAt`, `false` clears it |
-| `DELETE` | `/api/reminders/<id>` | 204 on success, 404 if unknown |
-| `DELETE` | `/api/reminders/completed` | Bulk-deletes every completed reminder; returns `{deleted: n}` |
+### Running the App
 
-Errors return `{"error": ...}` with a 400/404 status.
+- **Web**: Press `w` in the terminal after starting Expo.
+- **Android**: Press `a` (requires Android Studio or physical device).
+- **iOS**: Press `i` (requires macOS and Xcode or physical device).
 
----
+## Testing
 
-## React Native Version (Expo 57)
-
-Reminders app with native push notifications and a modern UI.
-
-### Run
-
-Requires Node.js and Expo CLI. First install dependencies:
-
-```bash
-npm install
-```
-
-Start the app:
-
-```bash
-npm start       # mobile — scan the QR code with the Expo Go app (Android) or iOS client
-npm run web     # web — opens http://localhost:8081
-```
-
-### Features
-
-- Add / edit / delete / complete reminders
-- Select frequency: once / daily / weekly / monthly / yearly
-- Priority levels: low (gray), normal (blue), high (red)
-- Next-up card at top of list showing the next uncompleted reminder
-- Dark mode toggle
-- Notification permission onboarding banner on app load
-- Scheduled local notifications via expo-notifications (mobile)
-- Search and filter reminders
-- Animations: staggered list entrance, modal pop-in, success feedback
-- Empty state with floating animation
-
-### Project structure
-
-```
-src/
-├── index.tsx          # Main app component
-├── hooks/
-│   ├── useReminders.tsx   # Reminder CRUD + notification logic
-│   └── use-theme.ts      # Theme management
-├── components/         # Reusable components
-│   ├── themed-text.tsx   # Text with theming
-│   ├── themed-view.tsx   # View with theming
-│   ├── SearchBar.tsx
-│   ├── FilterTabs.tsx
-│   └── EmptyState.tsx
-├── constants/
-│   └── theme.ts         # Theme colors and tokens
-├── lib/
-│   ├── store.ts          # Async storage helpers
-│   ├── helpers.ts        # Helper functions (filter, snooze, edit)
-│   └── types.ts          # Type definitions (re-exports from store)
-└── __tests__/           # 51 unit tests (6 files)
-```
-
-### Tests
-
-Run the full test suite:
+Run the test suite using Jest:
 
 ```bash
 npm test
 ```
 
-All 51 tests pass (persistence, CRUD, edge cases, validation, timers, workflows, notifications).
+For type checking:
 
----
+```bash
+npm run typecheck
+```
 
-## Note
+## Contributing
 
-The Flask web version (`app.py`, `templates/`, `static/`, `data/`) and the React Native version (`App.js`, `src/`, `package.json`) are entirely separate and share no code.
+Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
