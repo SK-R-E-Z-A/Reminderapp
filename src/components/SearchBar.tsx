@@ -9,7 +9,7 @@ interface SearchBarProps {
   colors: { [key: string]: string };
 }
 
-export function SearchBar({ value, onChangeText, placeholder = 'Search...', colors }: SearchBarProps) {
+export function SearchBar({ value, onChangeText, placeholder = 'Search reminders...', colors }: SearchBarProps) {
   return (
     <View style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <ThemedText type="small" style={{ color: colors.textTertiary, marginRight: 8, fontSize: 18 }}>⌕</ThemedText>
@@ -24,6 +24,14 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search...', colo
       {value.length > 0 && (
         <Pressable onPress={() => onChangeText('')} style={styles.clearButton}>
           <ThemedText type="small" style={{ color: colors.textTertiary }}>⌫</ThemedText>
+        </Pressable>
+      )}
+      {value.length > 0 && (
+        <Pressable
+          onPress={() => onChangeText('')}
+          style={[styles.clearAllButton, { backgroundColor: colors.tintMuted }]}
+        >
+          <ThemedText type="small" style={{ color: colors.tint, fontSize: 16 }}>Clear All</ThemedText>
         </Pressable>
       )}
     </View>
@@ -47,5 +55,12 @@ const styles = StyleSheet.create({
   },
   clearButton: {
     padding: 4,
+    marginLeft: 8,
+  },
+  clearAllButton: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginLeft: 8,
   },
 });

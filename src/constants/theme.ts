@@ -1,4 +1,23 @@
-export const LightColors: { [key: string]: string } = {
+export interface ThemeColors {
+  text: string;
+  textSecondary: string;
+  textTertiary: string;
+  background: string;
+  surface: string;
+  surfaceElevated: string;
+  tint: string;
+  tintMuted: string;
+  border: string;
+  destructive: string;
+  success: string;
+  warning: string;
+  onTint: string;
+  tabIconDefault: string;
+  tabIconSelected: string;
+  [key: string]: string;
+}
+
+export const LightColors: ThemeColors = {
   text: '#111111',
   textSecondary: '#6B6B70',
   textTertiary: '#9A9AA0',
@@ -16,7 +35,7 @@ export const LightColors: { [key: string]: string } = {
   tabIconSelected: '#007AFF',
 };
 
-export const DarkColors: { [key: string]: string } = {
+export const DarkColors: ThemeColors = {
   text: '#F5F5F7',
   textSecondary: '#9A9AA0',
   textTertiary: '#6B6B70',
@@ -36,4 +55,8 @@ export const DarkColors: { [key: string]: string } = {
 
 export const Colors = LightColors;
 
-export type ThemeColor = keyof typeof LightColors;
+export type ThemeColor = keyof ThemeColors;
+
+export type ThemeName = 'light' | 'dark';
+
+export const THEME_STORAGE_KEY = '@reminderapp:theme';
