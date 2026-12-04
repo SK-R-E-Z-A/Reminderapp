@@ -1,77 +1,113 @@
 # ReminderApp
 
-A minimalist, cross-platform reminder application built with Expo and React Native.
+A minimalist, cross-platform reminder app built with Expo + React Native, with a lightweight Flask API backend.
+
+[![Expo](https://img.shields.io/badge/Expo-v57-purple)](https://expo.dev)
+[![React Native](https://img.shields.io/badge/React%20Native-v0.86-61dafb)](https://reactnative.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6)](https://www.typescriptlang.org)
+[![Jest](https://img.shields.io/badge/Test-Jest-993366)](https://jestjs.io)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](./LICENSE)
+
+---
 
 ## Features
 
-- **Quick Reminders**: Easily add reminders with a simple message and time.
-- **Categorization**: Organize tasks with categories like Personal, Work, Health, Shopping, and more.
-- **Priority Levels**: Set Low, Normal, or High priority for your tasks.
-- **Notifications**: Local push notifications to keep you on track.
-- **Persistent Storage**: Your reminders are saved locally using AsyncStorage.
-- **Search & Filter**: Quickly find tasks or filter by completion status, today's tasks, or overdue ones.
-- **Snooze Support**: Postpone reminders directly from the app.
-- **Dark Mode Support**: Minimalist UI that looks great in any theme.
+| | |
+|---|---|
+| ⚡ **Quick Add** | Add a reminder in under five seconds — just a message and a time. |
+| 🗂️ **Categories** | Organize with Personal, Work, Health, Shopping, and more. |
+| 🚦 **Priority Levels** | Flag tasks as Low, Medium, or High priority. |
+| 🔔 **Local Notifications** | On-device push notifications — no server needed. |
+| 🔍 **Search & Filter** | Find tasks by keyword or filter by status, today, or overdue. |
+| 😴 **Snooze** | Postpone a reminder without losing it. |
+| 🌙 **Dark Mode** | Minimalist UI that adapts to system theme. |
+| 💾 **Offline First** | All data stored locally via AsyncStorage — no account required. |
 
-## Tech Stack
+## Project Structure
 
-- **Framework**: [Expo](https://expo.dev/) (v57)
-- **Library**: [React Native](https://reactnative.dev/) (v0.86)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **State Management**: Custom React Hooks
-- **Persistence**: `@react-native-async-storage/async-storage`
-- **Testing**: [Jest](https://jestjs.io/) & [React Testing Library](https://testing-library.com/docs/react-native-testing-library/intro/)
+```
+├── src/
+│   ├── components/       # UI components (reminder cards, modals, pickers)
+│   ├── hooks/            # Custom React hooks (useReminders, useTheme)
+│   ├── lib/              # Core logic (store, helpers, types)
+│   └── __tests__/        # Jest test suites
+├── app.py                # Flask backend (optional local API server)
+├── data/                 # JSON data store for the Flask backend
+├── templates/            # Jinja templates (web preview)
+├── static/               # Static assets (CSS, JS)
+├── app.config.js         # Expo configuration
+├── eas.json              # EAS Build profiles
+└── package.json
+```
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or newer recommended)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
-- [Expo Go](https://expo.dev/client) app on your mobile device (for testing on physical hardware)
+- [Node.js](https://nodejs.org/) ≥ 18
+- [Expo Go](https://expo.dev/go) (for physical device testing)
+- *(Optional)* [Python 3.8+](https://www.python.org/downloads/) and `flask` — to run the backend
 
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/ReminderApp.git
-   cd ReminderApp
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Start the development server:
-   ```bash
-   npm start
-   ```
-
-### Running the App
-
-- **Web**: Press `w` in the terminal after starting Expo.
-- **Android**: Press `a` (requires Android Studio or physical device).
-- **iOS**: Press `i` (requires macOS and Xcode or physical device).
-
-## Testing
-
-Run the test suite using Jest:
+### 1 — Install & Run the Mobile App
 
 ```bash
-npm test
+git clone https://github.com/SK-R-E-Z-A/Reminderapp.git
+cd Reminderapp
+npm install
+npm start
 ```
 
-For type checking:
+Then press a key in the terminal:
+
+| Key | Target |
+|-----|--------|
+| `w` | Web browser |
+| `a` | Android device / emulator |
+| `i` | iOS simulator (macOS only) |
+
+### 2 — Run the Flask Backend *(optional)*
 
 ```bash
-npm run typecheck
+pip install flask
+python app.py
 ```
+
+The API runs on `http://localhost:5000`. See the endpoints below.
+
+### 3 — Run the Test Suite
+
+```bash
+npm test            # Jest
+npm run typecheck   # TypeScript
+```
+
+## API Endpoints (Flask)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/reminders` | List all reminders |
+| `POST` | `/api/reminders` | Create a new reminder |
+| `PUT` | `/api/reminders/:id` | Update a reminder |
+| `DELETE` | `/api/reminders/:id` | Delete a reminder |
+
+Data persists to `data/reminders.json`.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| UI | React Native + Expo (v57) |
+| Language | TypeScript |
+| State | Custom hooks (`useReminders`, `useTheme`) |
+| Persistence | `@react-native-async-storage/async-storage` |
+| Notifications | `expo-notifications` |
+| Testing | Jest + React Native Testing Library |
+| Backend | Flask (Python) |
 
 ## Contributing
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](./LICENSE)
