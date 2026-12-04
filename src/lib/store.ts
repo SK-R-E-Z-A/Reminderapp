@@ -104,6 +104,18 @@ export async function saveCategories(categories: ReminderCategory[]) {
   }
 }
 
+export async function addCategory(category: ReminderCategory) {
+  const categories = await loadCategories();
+  if (categories.some(c => c.id === category.id)) return;
+  await saveCategories([...categories, category]);
+}
+
+export async function deleteCategory(id: string) {
+  const [categories, reminders] = await Promise.all([loadCategories(), loadReminders()]);
+  await saveCategories(categories.filter(c => c.id !== id));
+  await saveReminders(reminders.map(r => (r.category === id ? { ...r, category: 'other' } : r)));
+}
+
 export async function getReminderStats(reminders: Reminder[]): Promise<ReminderStats> {
   const now = new Date();
   const overdue = reminders.filter(r => {
