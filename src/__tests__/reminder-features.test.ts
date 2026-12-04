@@ -1,6 +1,14 @@
 // Tests for snooze frequency preservation, priority default, and edit
 
-import { snoozeTime, editReminder, priorityColor } from '../lib/helpers';
+import {
+  snoozeTime,
+  editReminder,
+  priorityColor,
+  nextTriggerDate,
+  filterReminders,
+  sortReminders,
+  isOverdue,
+} from '../lib/helpers';
 import { Reminder, PRIORITY_OPTIONS } from '../lib/types';
 import { saveReminders, loadReminders } from '../lib/store.testable';
 
@@ -85,5 +93,56 @@ describe('edit updates reminder', () => {
   it('editing a missing id returns the list unchanged', () => {
     const list: Reminder[] = [{ id: 'e4', message: 'X', time: '07:00', isCompleted: false }];
     expect(editReminder(list, 'nope', { message: 'Y' })).toEqual(list);
+  });
+});
+
+describe('nextTriggerDate', () => {
+  it('parses HH:MM into a future Date today when still upcoming', () => {
+    const from = new Date(2026, 0, 15, 8, 0, 0);
+    const d = nextTriggerDate('09:30', from)!;
+    expect(d.getFullYear()).toBe(2026);
+    expect(d.getMonth()).toBe(0);
+    expect(d.getDate()).toBe(15);
+    expect(d.getHours()).toBe(9);
+    expect(d.getMinutes()).toBe(30);
+  });
+
+  it('rolls to tomorrow when the time has already passed', () => {
+    const from = new Date(2026, 0, 15, 10, 0, 0);
+    const d = nextTriggerDate('09:00', from)!;
+    expect(d.getDate()).toBe(16);
+    expect(d.getHours()).toBe(9);
+  });
+
+  it('rejects invalid times', () => {
+    expect(nextTriggerDate('25:00')).toBeNull();
+    expect(nextTriggerDate('abc')).toBeNull();
+    expect(nextTriggerDate('')).toBeNull();
+  });
+});
+
+describe('filter and sort', () => {
+  const list: Reminder[] = [
+    { id: 'a', message: 'Done', time: '08:00', isCompleted: true, priority: 'high' },
+    { id: 'b', message: 'Later', time: '18:00', isCompleted: false, priority: 'low' },
+    { id: 'c', message: 'Soon', time: '09:00', isCompleted: false, priority: 'high' },
+  ];
+
+  it('filters active completed today overdue', () => {
+    const from = new Date(2026, 0, 15, 12, 0, 0);
+    expect(filterReminders(list, 'active')).toHaveLength(2);
+    expect(filterReminders(list, 'completed')).toHaveLength(1);
+    expect(filterReminders(list, 'today').map(r => r.id).sort()).toEqual(['b', 'c']);
+    expect(isOverdue({ id: 'o', message: 'Past', time: '09:00', isCompleted: false }, from)).toBe(true);
+    expect(filterReminders(
+      [{ id: 'o', message: 'Past', time: '09:00', isCompleted: false }],
+      'overdue',
+      from,
+    )).toHaveLength(1);
+  });
+
+  it('sorts incomplete first then by time then priority', () => {
+    const sorted = sortReminders(list);
+    expect(sorted.map(r => r.id)).toEqual(['c', 'b', 'a']);
   });
 });

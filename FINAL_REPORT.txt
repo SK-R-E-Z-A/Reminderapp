@@ -1,1 +1,0 @@
-Features implemented: persistence (store.ts), notifications scheduling (useReminders), UI (index.tsx). Blocked: full 50-test execution due to dependency resolution.

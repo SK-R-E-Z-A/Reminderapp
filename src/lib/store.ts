@@ -10,6 +10,8 @@ export interface Reminder {
   isCompleted: boolean;
   frequency?: ReminderFrequency;
   priority?: ReminderPriority;
+  category?: string;
+  notes?: string;
   notificationId?: string;
 }
 
@@ -102,11 +104,22 @@ export async function saveCategories(categories: ReminderCategory[]) {
 }
 
 export async function getReminderStats(reminders: Reminder[]): Promise<ReminderStats> {
+  const now = new Date();
+  const overdue = reminders.filter(r => {
+    if (r.isCompleted || !r.time) return false;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(r.time.trim());
+    if (!m) return false;
+    const due = new Date(now);
+    due.setSeconds(0, 0);
+    due.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    return due.getTime() < now.getTime();
+  }).length;
+
   return {
     total: reminders.length,
     completed: reminders.filter(r => r.isCompleted).length,
     pending: reminders.filter(r => !r.isCompleted).length,
-    overdue: 0,
-    today: 0,
+    overdue,
+    today: reminders.filter(r => !r.isCompleted && !!r.time).length,
   };
 }

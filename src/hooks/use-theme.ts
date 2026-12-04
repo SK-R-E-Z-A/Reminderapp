@@ -1,40 +1,42 @@
-import { LightColors, DarkColors, ThemeColor } from '@/constants/theme';
-import { useEffect, useRef, useState } from 'react';
+import { LightColors, DarkColors } from '@/constants/theme';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+import { Appearance } from 'react-native';
 
 export interface ThemeColors {
   [key: string]: string;
 }
 
+const THEME_KEY = '@reminderapp:theme';
+
 export function useTheme() {
-  const [mode, setMode] = useState<'light' | 'dark'>('light');
-  const rootRef = useRef<HTMLElement | null>(null);
+  const system = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+  const [mode, setMode] = useState<'light' | 'dark'>(system);
 
   useEffect(() => {
-    const savedMode = localStorage.getItem('reminderapp_theme');
-    if (savedMode === 'dark' || savedMode === 'light') {
-      setMode(savedMode);
-    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem(THEME_KEY);
+        if (!cancelled && (saved === 'dark' || saved === 'light')) setMode(saved);
+      } catch {
+        // keep system default
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (mode === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    localStorage.setItem('reminderapp_theme', mode);
+    AsyncStorage.setItem(THEME_KEY, mode).catch(() => {});
   }, [mode]);
 
   const toggleTheme = () => {
     setMode(prevMode => (prevMode === 'light' ? 'dark' : 'light'));
   };
 
-  const colors = mode === 'dark' ? DarkColors : LightColors;
-
   return {
     mode,
     toggleTheme,
-    colors,
+    colors: mode === 'dark' ? DarkColors : LightColors,
   };
 }
