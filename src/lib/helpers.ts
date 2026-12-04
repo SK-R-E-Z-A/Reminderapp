@@ -18,6 +18,39 @@ export function nextTriggerDate(time: string, from: Date = new Date()): Date | n
   return d;
 }
 
+/** Format a local Date as 'YYYY-MM-DD' (local calendar day, not UTC). */
+export function formatLocalDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Combine a reminder's `date` + `time` into a due Date.
+ * - Dated reminder: that calendar day at that local time. No roll-forward —
+ *   a past date stays in the past (that's what "overdue" means).
+ * - Time-only (legacy): roll forward to today, or tomorrow if already past.
+ */
+export function dueDateTime(reminder: Reminder, now: Date = new Date()): Date | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((reminder.time || '').trim());
+  if (!m) return null;
+  const hours = Number(m[1]);
+  const minutes = Number(m[2]);
+  if (hours > 23 || minutes > 59) return null;
+
+  const d = new Date(now);
+  if (reminder.date && /^\d{4}-\d{2}-\d{2}$/.test(reminder.date)) {
+    const [y, mo, day] = reminder.date.split('-').map(Number);
+    d.setFullYear(y, mo - 1, day);
+    d.setHours(hours, minutes, 0, 0);
+    return d;
+  }
+  d.setHours(hours, minutes, 0, 0);
+  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  return d;
+}
+
 /** Check if a time represents today (same day by model definition) */
 export function isTodayTime(time?: string, from: Date = new Date()): boolean {
   if (!time) return false;
@@ -27,24 +60,22 @@ export function isTodayTime(time?: string, from: Date = new Date()): boolean {
   return true;
 }
 
-/** Check if a reminder is overdue */
+/** Check if a reminder is overdue (date-aware: past dated reminders stay overdue) */
 export function isOverdue(reminder: Reminder, from: Date = new Date()): boolean {
-  if (reminder.isCompleted || !reminder.time) return false;
-  const m = /^(\d{1,2}):(\d{2})$/.exec(reminder.time.trim());
-  if (!m) return false;
-  const due = new Date(from);
-  due.setSeconds(0, 0);
-  due.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  if (reminder.isCompleted) return false;
+  const due = dueDateTime(reminder, from);
+  if (!due) return false;
   return due.getTime() < from.getTime();
 }
 
-/** Sort reminders by completion status, then time, then priority */
-export function sortReminders(reminders: Reminder[]): Reminder[] {
+/** Sort by completion, then due date-time, then priority */
+export function sortReminders(reminders: Reminder[], now: Date = new Date()): Reminder[] {
+  const dueTime = (r: Reminder) => dueDateTime(r, now)?.getTime() ?? Number.MAX_SAFE_INTEGER;
   return [...reminders].sort((a, b) => {
     if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
-    const ta = a.time || '99:99';
-    const tb = b.time || '99:99';
-    if (ta !== tb) return ta.localeCompare(tb);
+    const da = dueTime(a);
+    const db = dueTime(b);
+    if (da !== db) return da - db;
     const pa = PRIORITY_RANK[a.priority ?? 'normal'] ?? 1;
     const pb = PRIORITY_RANK[b.priority ?? 'normal'] ?? 1;
     return pa - pb;

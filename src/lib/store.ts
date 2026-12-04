@@ -12,6 +12,7 @@ export interface Reminder {
   priority?: ReminderPriority;
   category?: string;
   notes?: string;
+  date?: string; // 'YYYY-MM-DD' local day; absent = legacy time-only (today/tomorrow roll-forward)
   notificationId?: string;
 }
 
