@@ -550,11 +550,53 @@
 
   applyTheme();
 
+  // Request notification permission on load
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
   // Persist
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders));
     render();
   }
+
+  // Background ticker for notifications & due checks
+  setInterval(() => {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const currentHMM = `${h}:${m}`;
+    const todayStr = now.toISOString().slice(0, 10);
+
+    let updated = false;
+    reminders.forEach(r => {
+      if (!r.isCompleted && r.time === currentHMM && r.lastTriggeredDate !== todayStr) {
+        // Trigger notification
+        r.lastTriggeredDate = todayStr;
+        updated = true;
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Reminder', {
+            body: r.message,
+            icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text y="20" font-size="20">⏰</text></svg>'
+          });
+        } else {
+          alert(`Reminder: ${r.message}`);
+        }
+
+        if (r.frequency === 'daily') {
+          // Remains active for future days
+        } else {
+          r.isCompleted = true;
+        }
+      }
+    });
+
+    if (updated) {
+      save();
+    }
+  }, 10000);
 
   // Time picker
   function buildTimeList(container, values, selected, onSelect) {
