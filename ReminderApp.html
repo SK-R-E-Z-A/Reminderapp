@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reminders</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-elevated: #f5f5f5;
+    --text: #1a1a1a;
+    --text-secondary: #666666;
+    --text-tertiary: #999999;
+    --border: #e0e0e0;
+    --tint: #007aff;
+    --tint-muted: #e3f2fd;
+    --success: #34c759;
+    --destructive: #ff3b30;
+    --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f0f0f;
+    --surface: #1c1c1e;
+    --surface-elevated: #2c2c2e;
+    --text: #f5f5f7;
+    --text-secondary: #999999;
+    --text-tertiary: #666666;
+    --border: #3a3a3c;
+    --tint: #0a84ff;
+    --tint-muted: #1d2d4a;
+    --success: #32d74b;
+    --destructive: #ff453a;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.5;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    animation: fadeInDown 0.5s ease both;
+  }
+
+  h1 {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--tint);
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+
+  .theme-toggle:active { transform: scale(0.92); }
+
+  .card {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+    animation: fadeInUp 0.5s ease 120ms both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  textarea {
+    width: 100%;
+    font-size: 17px;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+    resize: none;
+    outline: none;
+    font-family: inherit;
+  }
+
+  textarea::placeholder { color: var(--text-tertiary); }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .row > * { flex: 1; }
+
+  button {
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+
+  button:active { transform: scale(0.96); }
+
+  .btn-save {
+    width: 100%;
+    padding: 14px;
+    background: var(--tint);
+    color: #fff;
+  }
+
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-outline {
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--tint);
+  }
+
+  .btn-ghost {
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 10px;
+  }
+
+  /* Search & filter */
+  .search-filter {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    animation: fadeInUp 0.5s ease 240ms both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .search-box {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+  }
+
+  .filter-tabs {
+    display: flex;
+    gap: 4px;
+  }
+
+  .filter-tab {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .filter-tab.active {
+    background: var(--tint-muted);
+    color: var(--tint);
+    border-color: var(--tint);
+  }
+
+  /* List */
+  .empty {
+    margin-top: 48px;
+    text-align: center;
+    color: var(--text-tertiary);
+    animation: float 2s ease-in-out infinite;
+  }
+
+  .empty .dot { font-size: 32px; margin-bottom: 12px; display: block; }
+
+  .reminders-list {
+    animation: fadeInUp 0.5s ease 240ms both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  .reminder-item {
+    background: var(--surface-elevated);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    animation: slideIn 0.45s ease both;
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  .reminder-item.completed { opacity: 0.55; }
+
+  .reminder-item.completed .message { text-decoration-line: line-through; color: var(--text-tertiary); }
+
+  .reminder-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .message {
+    font-size: 17px;
+    line-height: 22px;
+    color: var(--text);
+  }
+
+  .time {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .btn-action {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: none;
+    color: var(--tint);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .btn-delete { color: var(--destructive); }
+
+  /* Modal overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .overlay.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 380px;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    animation: scaleIn 0.25s ease both;
+  }
+
+  .modal h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .time-columns {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .time-col {
+    flex: 1;
+  }
+
+  .time-col-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .time-scroll {
+    max-height: 200px;
+    overflow-y: auto;
+    border-radius: 8px;
+    padding: 4px 0;
+    scrollbar-width: thin;
+  }
+
+  .time-scroll::-webkit-scrollbar { width: 6px; }
+  .time-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .time-option {
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    margin-bottom: 4px;
+    user-select: none;
+    transition: background 0.15s ease;
+  }
+
+  .time-option.selected {
+    background: var(--tint-muted);
+    color: var(--tint);
+  }
+
+  .time-option:not(.selected):hover { background: var(--surface-elevated); }
+
+  .btn-modal {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--tint);
+    color: #fff;
+    font-weight: 600;
+    font-size: 17px;
+  }
+
+  .btn-cancel {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    margin-top: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 17px;
+  }
+
+  /* Success toast */
+  .toast {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    width: 70px;
+    height: 70px;
+    border-radius: 35px;
+    background: var(--success);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 700;
+    z-index: 100;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translate(-50%, -50%) scale(1); }
+
+  /* Animations */
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(40px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* Reduce motion */
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    button:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Reminders</h1>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">D</button>
+  </header>
+
+  <div class="card">
+    <div class="section-label">Add New Reminder</div>
+    <textarea id="reminderInput" placeholder="What do you need to remember?" rows="2"></textarea>
+    <div class="row">
+      <button class="btn-outline" id="timeBtn" type="button">Set Time</button>
+      <button class="btn-outline" id="freqBtn" type="button">Once</button>
+    </div>
+    <button class="btn-save" id="saveBtn" type="button">Save Reminder</button>
+  </div>
+
+  <div class="search-filter">
+    <div class="search-box">
+      <input id="searchInput" placeholder="Search reminders..." type="text">
+    </div>
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="active">Active</button>
+      <button class="filter-tab" data-filter="completed">Completed</button>
+    </div>
+  </div>
+
+  <div class="empty" id="emptyState" style="display:none;">
+    <span class="dot">•</span>
+    <div>No reminders yet. Add your first one above.</div>
+  </div>
+
+  <div class="reminders-list" id="remindersList"></div>
+</div>
+
+<div class="overlay" id="timeModal">
+  <div class="modal">
+    <h2>Select Time</h2>
+    <div class="time-columns">
+      <div class="time-col">
+        <div class="time-col-label">Hours</div>
+        <div class="time-scroll" id="hoursList"></div>
+      </div>
+      <div class="time-col">
+        <div class="time-col-label">Minutes</div>
+        <div class="time-scroll" id="minutesList"></div>
+      </div>
+    </div>
+    <button class="btn-modal" id="confirmTimeBtn" type="button">Done</button>
+    <button class="btn-cancel" id="cancelTimeBtn" type="button">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'reminders_data';
+  const THEME_KEY = 'reminderapp_theme';
+
+  let reminders = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  let theme = localStorage.getItem(THEME_KEY) || 'light';
+  let selectedHour = new Date().getHours();
+  let selectedMinute = 0;
+
+  const els = {
+    html: document.documentElement,
+    themeToggle: document.getElementById('themeToggle'),
+    reminderInput: document.getElementById('reminderInput'),
+    timeBtn: document.getElementById('timeBtn'),
+    freqBtn: document.getElementById('freqBtn'),
+    saveBtn: document.getElementById('saveBtn'),
+    searchInput: document.getElementById('searchInput'),
+    filterTabs: document.querySelectorAll('.filter-tab'),
+    remindersList: document.getElementById('remindersList'),
+    emptyState: document.getElementById('emptyState'),
+    overlay: document.getElementById('timeModal'),
+    hoursList: document.getElementById('hoursList'),
+    minutesList: document.getElementById('minutesList'),
+    confirmTimeBtn: document.getElementById('confirmTimeBtn'),
+    cancelTimeBtn: document.getElementById('cancelTimeBtn'),
+    toast: document.getElementById('toast'),
+  };
+
+  let filterType = 'all';
+  let frequency = 'once';
+
+  // Init theme
+  function applyTheme() {
+    els.html.setAttribute('data-theme', theme);
+    els.themeToggle.textContent = theme === 'light' ? 'D' : 'L';
+    els.themeToggle.setAttribute('aria-label', theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+  }
+
+  els.themeToggle.addEventListener('click', () => {
+    theme = theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem(THEME_KEY, theme);
+    applyTheme();
+  });
+
+  applyTheme();
+
+  // Persist
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders));
+    render();
+  }
+
+  // Time picker
+  function buildTimeList(container, values, selected, onSelect) {
+    container.innerHTML = '';
+    values.forEach(v => {
+      const div = document.createElement('div');
+      div.className = 'time-option' + (v === selected ? ' selected' : '');
+      div.textContent = String(v).padStart(2, '0');
+      div.addEventListener('click', () => onSelect(v));
+      container.appendChild(div);
+    });
+  }
+
+  const HOURS = Array.from({ length: 24 }, (_, i) => i);
+  const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+
+  function renderHours() {
+    buildTimeList(els.hoursList, HOURS, selectedHour, v => { selectedHour = v; renderHours(); });
+  }
+
+  function renderMinutes() {
+    buildTimeList(els.minutesList, MINUTES, selectedMinute, v => { selectedMinute = v; renderMinutes(); });
+  }
+
+  function openTimePicker() {
+    renderHours();
+    renderMinutes();
+    els.overlay.classList.add('open');
+    timePickerOpen = true;
+  }
+
+  function closeTimePicker() {
+    els.overlay.classList.remove('open');
+  }
+
+  els.timeBtn.addEventListener('click', openTimePicker);
+  els.cancelTimeBtn.addEventListener('click', closeTimePicker);
+  els.confirmTimeBtn.addEventListener('click', () => {
+    const h = String(selectedHour).padStart(2, '0');
+    const m = String(selectedMinute).padStart(2, '0');
+    els.timeBtn.textContent = `${h}:${m}`;
+    els.timeBtn.dataset.time = `${h}:${m}`;
+    closeTimePicker();
+  });
+
+  // Click outside modal to close
+  els.overlay.addEventListener('click', (e) => {
+    if (e.target === els.overlay) closeTimePicker();
+  });
+
+  // Frequency
+  els.freqBtn.addEventListener('click', () => {
+    frequency = frequency === 'once' ? 'daily' : 'once';
+    els.freqBtn.textContent = frequency;
+  });
+
+  // Save
+  els.saveBtn.addEventListener('click', () => {
+    const message = els.reminderInput.value.trim();
+    if (!message) {
+      els.reminderInput.focus();
+      return;
+    }
+    const time = els.timeBtn.dataset.time || '';
+    if (!time) {
+      els.timeBtn.focus();
+      return;
+    }
+
+    reminders.unshift({
+      id: Date.now().toString(),
+      message,
+      time,
+      frequency,
+      isCompleted: false,
+      createdAt: Date.now(),
+    });
+    save();
+    els.reminderInput.value = '';
+    els.timeBtn.textContent = 'Set Time';
+    delete els.timeBtn.dataset.time;
+    showToast();
+  });
+
+  // Search & filter
+  els.searchInput.addEventListener('input', render);
+  els.filterTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      els.filterTabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      filterType = tab.dataset.filter;
+      render();
+    });
+  });
+
+  function getFiltered() {
+    let list = reminders.slice();
+    const q = els.searchInput.value.toLowerCase().trim();
+    if (q) list = list.filter(r => r.message.toLowerCase().includes(q));
+    if (filterType === 'active') list = list.filter(r => !r.isCompleted);
+    if (filterType === 'completed') list = list.filter(r => r.isCompleted);
+    return list;
+  }
+
+  function toggleReminder(id) {
+    const r = reminders.find(x => x.id === id);
+    if (r) { r.isCompleted = !r.isCompleted; save(); }
+  }
+
+  function deleteReminder(id) {
+    reminders = reminders.filter(x => x.id !== id);
+    save();
+  }
+
+  function snoozeReminder(id, minutes) {
+    const idx = reminders.findIndex(x => x.id === id);
+    if (idx === -1) return;
+    const r = reminders[idx];
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + minutes);
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    reminders.splice(idx, 1);
+    reminders.unshift({
+      id: Date.now().toString(),
+      message: r.message,
+      time: `${h}:${m}`,
+      frequency: 'once',
+      isCompleted: false,
+      createdAt: Date.now(),
+    });
+    save();
+  }
+
+  function formatTime(hm) {
+    if (!hm) return '';
+    return hm;
+  }
+
+  function render() {
+    const list = getFiltered();
+    els.remindersList.innerHTML = '';
+    els.emptyState.style.display = reminders.length === 0 && !els.reminderInput.value.trim() ? 'block' : 'none';
+
+    list.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'reminder-item' + (item.isCompleted ? ' completed' : '');
+      div.style.animationDelay = (index * 60) + 'ms';
+
+      const actions = [];
+      if (!item.isCompleted) {
+        actions.push(`<button class="btn-action" onclick="snooze('${item.id}')">Snooze</button>`);
+      }
+      actions.push(
+        `<button class="btn-action" onclick="toggle('${item.id}')">${item.isCompleted ? 'Done' : 'Active'}</button>`,
+        `<button class="btn-action btn-delete" onclick="del('${item.id}')">Delete</button>`
+      );
+
+      div.innerHTML = `
+        <div class="reminder-header">
+          <div style="flex:1;">
+            <div class="message">${escapeHtml(item.message)}</div>
+            ${item.time ? `<div class="time">${formatTime(item.time)}</div>` : ''}
+          </div>
+        </div>
+        <div class="actions">${actions.join('')}</div>
+      `;
+      els.remindersList.appendChild(div);
+    });
+  }
+
+  // Expose for inline handlers
+  window.toggle = toggleReminder;
+  window.del = deleteReminder;
+  window.snooze = (id) => {
+    const r = reminders.find(x => x.id === id);
+    if (!r) return;
+    const minutes = prompt('Snooze for how many minutes?', '10');
+    const m = parseInt(minutes, 10);
+    if (m && m > 0) snoozeReminder(id, m);
+  };
+
+  function showToast() {
+    const t = els.toast;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 900);
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
