@@ -40,6 +40,10 @@ A minimalist, cross-platform reminder app built with Expo + React Native, with a
 └── package.json
 ```
 
+## Releases
+
+You can download the latest Android APK from the [Releases](https://github.com/SK-R-E-Z-A/Reminderapp/releases) page.
+
 ## Getting Started
 
 ### Prerequisites

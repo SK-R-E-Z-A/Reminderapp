@@ -60,7 +60,7 @@ export function useReminders() {
     }
   };
 
-  const updateReminder = async (id: string, patch: Partial<Pick<Reminder, 'message' | 'time' | 'frequency' | 'priority'>>) => {
+  const updateReminder = async (id: string, patch: Partial<Pick<Reminder, 'message' | 'time' | 'frequency' | 'priority' | 'category' | 'notes'>>) => {
     const existing = reminders.find(r => r.id === id);
     if (!existing) return;
 

@@ -133,9 +133,9 @@ describe('filter and sort', () => {
     expect(filterReminders(list, 'active')).toHaveLength(2);
     expect(filterReminders(list, 'completed')).toHaveLength(1);
     expect(filterReminders(list, 'today').map(r => r.id).sort()).toEqual(['b', 'c']);
-    expect(isOverdue({ id: 'o', message: 'Past', time: '09:00', isCompleted: false }, from)).toBe(true);
+    expect(isOverdue({ id: 'o', message: 'Past', time: '09:00', date: '2026-01-14', isCompleted: false }, from)).toBe(true);
     expect(filterReminders(
-      [{ id: 'o', message: 'Past', time: '09:00', isCompleted: false }],
+      [{ id: 'o', message: 'Past', time: '09:00', date: '2026-01-14', isCompleted: false }],
       'overdue',
       from,
     )).toHaveLength(1);

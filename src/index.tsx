@@ -741,7 +741,7 @@ function ReminderItem({ item, index, colors, onToggle, onDelete, onSnooze, onEdi
                   <ThemedText type="small" style={{ color: colors.textTertiary }}>{item.frequency}</ThemedText>
                 )}
                 {item.category && (
-                  <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: DEFAULT_CATEGORIES.find(c => c.value === item.category)?.color || colors.surface }}>
+                  <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: DEFAULT_CATEGORIES.find(c => c.id === item.category)?.color || colors.surface }}>
                     <ThemedText type="small" style={{ color: '#FFF', fontSize: 12 }}>{item.category}</ThemedText>
                   </View>
                 )}

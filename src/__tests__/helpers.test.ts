@@ -7,7 +7,7 @@ describe('Helpers & Date Scheduling', () => {
     message: 'Test Reminder',
     time: '14:30',
     isCompleted: false,
-    priority: 'medium',
+    priority: 'normal',
     category: 'personal',
   };
 
